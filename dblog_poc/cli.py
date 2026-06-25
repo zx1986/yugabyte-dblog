@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import sqlite3
 
 from . import algorithm, db
 
@@ -30,7 +31,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             with db.connect(db.SOURCE_DB) as source, db.connect(db.SINK_DB) as sink:
                 result = algorithm.run_demo(source, sink, args.chunk_size)
-        except (RuntimeError, ValueError) as exc:
+        except (RuntimeError, ValueError, sqlite3.Error) as exc:
             parser.error(str(exc))
         print(
             "processed "
