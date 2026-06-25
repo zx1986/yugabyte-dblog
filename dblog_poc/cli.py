@@ -6,6 +6,12 @@ import sqlite3
 from . import algorithm, db
 
 
+def format_rows(title: str, rows: list[tuple[int, str, int]]) -> str:
+    lines = [title, "id  name  balance", "--  ----  -------"]
+    lines.extend(f"{row_id:<2}  {name:<4}  {balance:>7}" for row_id, name, balance in rows)
+    return "\n".join(lines)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m dblog_poc")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -41,8 +47,18 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
     if args.command == "show":
-        print("show command is not implemented yet")
-        return 1
+        try:
+            with db.connect(db.SOURCE_DB) as source, db.connect(db.SINK_DB) as sink:
+                db.ensure_schema(source, "accounts")
+                db.ensure_schema(sink, "accounts")
+                source_rows = db.read_accounts(source)
+                sink_rows = db.read_accounts(sink)
+        except (RuntimeError, sqlite3.Error) as exc:
+            parser.error(str(exc))
+        print(format_rows("source", source_rows))
+        print()
+        print(format_rows("sink", sink_rows))
+        return 0
 
     parser.error(f"unknown command: {args.command}")
     return 2
