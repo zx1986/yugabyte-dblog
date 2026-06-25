@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import argparse
 
-from . import db
+from . import algorithm, db
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -27,8 +27,18 @@ def main(argv: list[str] | None = None) -> int:
         print(f"created {db.SOURCE_DB} and {db.SINK_DB}")
         return 0
     if args.command == "run-demo":
-        print("run-demo command is not implemented yet")
-        return 1
+        try:
+            with db.connect(db.SOURCE_DB) as source, db.connect(db.SINK_DB) as sink:
+                result = algorithm.run_demo(source, sink, args.chunk_size)
+        except (RuntimeError, ValueError) as exc:
+            parser.error(str(exc))
+        print(
+            "processed "
+            f"{result.chunks} chunks, "
+            f"{result.applied_cdc_events} CDC events, "
+            f"{result.upserted_snapshot_rows} snapshot rows"
+        )
+        return 0
     if args.command == "show":
         print("show command is not implemented yet")
         return 1
